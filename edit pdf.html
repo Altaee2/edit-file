@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | محرر الـ PDF الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .drop-zone.drag-over {
+            border-color: #4f46e5;
+            background: #eef2ff;
+        }
+        
+        .loader {
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .preview-img img {
+            object-fit: contain;
+            background: #fff;
+        }
+        
+        .back-btn-float {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="p-4">
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white/80 backdrop-blur-md text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-white hover:bg-indigo-600 hover:text-white transition-all duration-300 group">
+        <i class="fas fa-arrow-left text-xl group-hover:-translate-x-1 transition-transform"></i>
+        <span class="absolute left-14 bg-indigo-600 text-white text-xs py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap shadow-lg">العودة للرئيسية</span>
+    </a>
+    <div class="max-w-6xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden border border-gray-100">
+        <header class="bg-gradient-to-r from-indigo-700 to-blue-600 p-8 text-white text-center">
+            <h1 class="text-3xl font-bold">محرر ومنظم ملفات PDF الاحترافي</h1>
+            <p class="mt-2 opacity-80">ارفع ملفات PDF أو صور، رتب الصفحات، قصها، وادمجها بسهولة</p>
+        </header>
+
+        <div class="p-6">
+            <div id="dropZone" class="border-4 border-dashed border-gray-200 rounded-3xl p-10 text-center cursor-pointer hover:border-indigo-400 transition-all mb-8 group">
+                <i class="fas fa-file-pdf text-5xl text-gray-300 group-hover:text-indigo-500 mb-4"></i>
+                <p class="text-lg font-bold text-gray-600">اسحب ملفات PDF أو صور هنا</p>
+                <input type="file" id="fileInput" multiple accept="image/*,application/pdf" class="hidden">
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="bg-gray-50 p-5 rounded-2xl border">
+                        <label class="block text-sm font-bold text-indigo-600 mb-2">اسم الملف النهائي:</label>
+                        <input type="text" id="fileName" placeholder="مثلاً: ملفي الجديد" class="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500 shadow-sm">
+                    </div>
+
+                    <button id="convertBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-download"></i> تصدير وحفظ PDF
+                    </button>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <div class="flex justify-between items-center mb-4 px-2">
+                        <h3 class="font-bold text-gray-800">ترتيب الصفحات:</h3>
+                        <span id="counter" class="text-sm font-bold text-indigo-600 bg-indigo-50 px-4 py-1 rounded-full">0 صفحات</span>
+                    </div>
+                    <div id="previewContainer" class="grid grid-cols-2 md:grid-cols-3 gap-4 p-2 min-h-[300px]">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="statusBox" class="hidden fixed bottom-10 right-10 left-10 md:left-auto md:w-96 bg-white border-l-8 border-green-500 shadow-2xl p-6 rounded-xl z-50">
+            <div class="flex items-center gap-4">
+                <div class="bg-green-100 p-3 rounded-full text-green-600"><i class="fas fa-check"></i></div>
+                <div>
+                    <h4 class="font-bold">تم المعالجة بنجاح!</h4>
+                    <p id="statsMsg" class="text-xs text-gray-500"></p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+            <div class="max-w-7xl mx-auto px-4">
+                <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+                <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+                <div class="flex justify-center flex-wrap gap-6 mb-10">
+                    <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                        <i class="fas fa-globe text-xl"></i>
+                    </a>
+
+                    <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                        title="Instagram">
+                        <i class="fab fa-instagram text-xl"></i>
+                    </a>
+
+                    <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                        <i class="fab fa-telegram-plane text-xl"></i>
+                    </a>
+
+                </div>
+
+                <div class="flex flex-col items-center gap-4">
+                    <div class="h-[1px] w-20 bg-slate-100"></div>
+                    <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                        &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="cropModal" class="fixed inset-0 bg-black/90 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl">
+            <div class="p-4 border-b flex justify-between items-center">
+                <span class="font-bold text-gray-700">تعديل وقص الصفحة</span>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-red-500 text-2xl"><i class="fas fa-times-circle"></i></button>
+            </div>
+            <div class="p-4 bg-gray-100 flex justify-center">
+                <div class="max-h-[60vh]"><img id="imageToCrop" src="" class="max-w-full"></div>
+            </div>
+            <div class="p-5 flex justify-between">
+                <button onclick="cropper.rotate(-90)" class="bg-gray-200 p-3 rounded-xl"><i class="fas fa-rotate-left"></i></button>
+                <button onclick="saveCrop()" class="bg-green-600 text-white px-10 py-3 rounded-xl font-bold">تطبيق التعديل</button>
+                <button onclick="cropper.rotate(90)" class="bg-gray-200 p-3 rounded-xl"><i class="fas fa-rotate-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const {
+            jsPDF
+        } = window.jspdf;
+        let cropper, activeImgElement;
+        const previewContainer = document.getElementById('previewContainer');
+        const fileInput = document.getElementById('fileInput');
+
+        // مكتبة PDF.js
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // دالة الوقت
+        function getBaghdadTime() {
+            return new Intl.DateTimeFormat('ar-IQ', {
+                timeZone: 'Asia/Baghdad',
+                hour12: true,
+                hour: '2-digit',
+                minute: '2-digit',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }).format(new Date());
+        }
+
+        // إعداد السحب والإفلات
+        const dz = document.getElementById('dropZone');
+        dz.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => handleFiles(e.target.files);
+        dz.ondragover = (e) => {
+            e.preventDefault();
+            dz.classList.add('drag-over');
+        };
+        dz.ondragleave = () => dz.classList.remove('drag-over');
+        dz.ondrop = (e) => {
+            e.preventDefault();
+            dz.classList.remove('drag-over');
+            handleFiles(e.dataTransfer.files);
+        };
+
+        new Sortable(previewContainer, {
+            animation: 200,
+            ghostClass: 'bg-indigo-50'
+        });
+
+        async function handleFiles(files) {
+            for (const file of files) {
+                if (file.type === 'application/pdf') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({
+                        data: arrayBuffer
+                    }).promise;
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const viewport = page.getViewport({
+                            scale: 1.5
+                        });
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        await page.render({
+                            canvasContext: context,
+                            viewport: viewport
+                        }).promise;
+                        createPreviewElement(canvas.toDataURL('image/jpeg', 0.8));
+                    }
+                } else if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => createPreviewElement(e.target.result);
+                    reader.readAsDataURL(file);
+                }
+            }
+        }
+
+        function createPreviewElement(src) {
+            const div = document.createElement('div');
+            div.className = 'preview-img relative group rounded-xl overflow-hidden aspect-[1/1.4] shadow-md border-2 bg-white';
+            div.innerHTML = `
+                <img src="${src}" class="w-full h-full object-contain">
+                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-2 transition-all">
+                    <button onclick="openCrop(this)" class="bg-white text-indigo-600 px-3 py-1 rounded-full text-xs font-bold">تعديل</button>
+                    <button onclick="this.parentElement.parentElement.remove(); updateCounter();" class="bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold">حذف</button>
+                </div>
+            `;
+            previewContainer.appendChild(div);
+            updateCounter();
+        }
+
+        function openCrop(btn) {
+            activeImgElement = btn.parentElement.parentElement.querySelector('img');
+            document.getElementById('imageToCrop').src = activeImgElement.src;
+            document.getElementById('cropModal').classList.replace('hidden', 'flex');
+            if (cropper) cropper.destroy();
+            cropper = new Cropper(document.getElementById('imageToCrop'), {
+                viewMode: 1,
+                autoCrop: false
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('cropModal').classList.replace('flex', 'hidden');
+        }
+
+        function saveCrop() {
+            if (!cropper.getData()) return alert("حدد منطقة القص");
+            activeImgElement.src = cropper.getCroppedCanvas().toDataURL('image/jpeg', 0.9);
+            closeModal();
+        }
+
+        function updateCounter() {
+            document.getElementById('counter').innerText = `${previewContainer.children.length} صفحات`;
+        }
+
+        document.getElementById('convertBtn').onclick = async() => {
+            const images = previewContainer.querySelectorAll('img');
+            if (images.length === 0) return alert('ارفع ملفاتك أولاً!');
+
+            const btn = document.getElementById('convertBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'جاري الحفظ...';
+
+            const pdf = new jsPDF('p', 'pt', 'a4');
+            const pw = pdf.internal.pageSize.getWidth();
+            const ph = pdf.internal.pageSize.getHeight();
+
+            for (let i = 0; i < images.length; i++) {
+                const props = pdf.getImageProperties(images[i].src);
+                let w = props.width,
+                    h = props.height;
+                const ratio = w / h;
+                if (w > pw - 40) {
+                    w = pw - 40;
+                    h = w / ratio;
+                }
+                if (h > ph - 40) {
+                    h = ph - 40;
+                    w = h * ratio;
+                }
+                if (i > 0) pdf.addPage('a4', 'p');
+                pdf.addImage(images[i].src, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
+            }
+
+            // صفحة الحقوق
+            pdf.addPage('a4', 'p');
+            pdf.setFillColor(248, 250, 252);
+            pdf.rect(20, 20, pw - 40, ph - 40, 'F');
+            pdf.setTextColor(79, 70, 229);
+            pdf.setFontSize(24);
+            pdf.text('DOCUMENT REPORT', pw / 2, 100, {
+                align: 'center'
+            });
+
+            pdf.setTextColor(80);
+            pdf.setFontSize(14);
+            const rawName = document.getElementById('fileName').value || 'Ali_Doc';
+            const safeName = rawName.replace(/[^\x00-\x7F]/g, "File");
+            const finalName = `${rawName}.pdf`;
+
+            pdf.text(`File: ${safeName}.pdf`, 60, 180);
+            pdf.text(`Total Pages: ${images.length + 1}`, 60, 210);
+            pdf.text(`Time (Baghdad): ${new Date().toLocaleTimeString('en-US', {timeZone: 'Asia/Baghdad'})}`, 60, 240);
+
+            pdf.setDrawColor(200);
+            pdf.line(60, 400, pw - 60, 400);
+            pdf.text('Developed by: Ali Altaee', pw / 2, 440, {
+                align: 'center'
+            });
+            pdf.setTextColor(37, 99, 235);
+            pdf.textWithLink('www.ali-altaee.free.nf', pw / 2, 470, {
+                url: 'http://www.ali-altaee.free.nf',
+                align: 'center'
+            });
+
+            const pdfBlob = pdf.output('blob');
+            pdf.save(finalName);
+
+            document.getElementById('statusBox').classList.remove('hidden');
+            document.getElementById('statsMsg').innerText = `تم حفظ ${finalName} بنجاح.`;
+            setTimeout(() => location.reload(), 4000);
+        };
+    </script>
+</body>
+
+</html>

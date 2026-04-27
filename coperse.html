@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | صانع الأرشيف الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #fcfcfc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 2rem;
+            border: 2px solid #f1f5f9;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.02);
+        }
+        
+        .file-row {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            items-center;
+            justify-content: space-between;
+            border: 1px solid #edf2f7;
+        }
+        
+        .format-btn {
+            cursor: pointer;
+            border: 2px solid #f1f5f9;
+            padding: 10px;
+            border-radius: 1rem;
+            text-align: center;
+            transition: 0.3s;
+            width: 100%;
+            font-weight: 900;
+            color: #94a3b8;
+        }
+        
+        .format-btn.active {
+            border-color: #6366f1;
+            color: #6366f1;
+            background: #f5f3ff;
+        }
+        
+        .footer {
+            margin-top: auto;
+            border-top: 1px solid #f1f5f9;
+            padding: 2rem 0;
+            background: white;
+        }
+        
+        .back-btn:hover {
+            background: #4f46e5;
+            color: white;
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-8">
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-gray-100 transition-all back-btn">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+    <div class="max-w-5xl mx-auto w-full flex-grow">
+        <header class="text-center mb-10">
+            <div class="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center text-white text-2xl mx-auto mb-4">
+                <i class="fas fa-box-open"></i>
+            </div>
+            <h1 class="text-3xl font-900 text-slate-900 uppercase tracking-tighter">Multi-Archive Creator</h1>
+            <p class="text-gray-400 font-bold text-sm">اجمع ملفاتك بصيغة ZIP أو RAR محلياً</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-4 space-y-6">
+                <div class="panel p-6">
+                    <h3 class="text-xs font-black text-slate-400 mb-4 uppercase tracking-widest">إحصائيات المجموعة</h3>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-400 font-bold text-sm">الملفات:</span>
+                        <span id="totalFiles" class="font-black text-slate-800">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400 font-bold text-sm">الحجم الكلي:</span>
+                        <span id="totalSize" class="font-black text-slate-800">0 MB</span>
+                    </div>
+                </div>
+
+                <div class="panel p-6">
+                    <label class="block text-xs font-black text-slate-400 mb-4 uppercase tracking-widest">اختر الصيغة النهائية</label>
+                    <div class="flex gap-3 mb-6">
+                        <div id="optZip" onclick="setFormat('zip')" class="format-btn active">ZIP</div>
+                        <div id="optRar" onclick="setFormat('rar')" class="format-btn">RAR</div>
+                    </div>
+
+                    <label class="block text-xs font-black text-slate-400 mb-2 uppercase tracking-widest">اسم الملف</label>
+                    <input type="text" id="archiveName" placeholder="Ali_Altaee_Files" class="w-full p-4 bg-slate-50 border-2 border-slate-100 rounded-xl font-black outline-none focus:border-indigo-500 mb-6">
+
+                    <button id="processBtn" class="w-full bg-indigo-600 text-white font-black py-5 rounded-2xl shadow-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-layer-group"></i> إنشاء الأرشيف الآن
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div id="dropZone" class="panel p-10 border-dashed border-4 border-slate-100 text-center cursor-pointer hover:border-indigo-300 transition-all mb-6">
+                    <i class="fas fa-plus-circle text-4xl text-indigo-100 mb-3"></i>
+                    <p class="font-black text-slate-600">أضف الصور والملفات هنا</p>
+                    <input type="file" id="fileInput" class="hidden" multiple>
+                </div>
+
+                <div id="fileList" class="space-y-2 max-h-[500px] overflow-y-auto px-2">
+                    <div class="text-center py-10 text-slate-300 font-bold italic">قائمة الملفات فارغة..</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+            <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+            <div class="flex justify-center flex-wrap gap-6 mb-10">
+                <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                    <i class="fas fa-globe text-xl"></i>
+                </a>
+
+                <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                    title="Instagram">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+
+                <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                </a>
+
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="h-[1px] w-20 bg-slate-100"></div>
+                <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                    &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                </p>
+            </div>
+        </div>
+    </footer>
+    <script>
+        let currentFormat = 'zip';
+        let filesArray = [];
+        const zip = new JSZip();
+
+        function setFormat(fmt) {
+            currentFormat = fmt;
+            document.getElementById('optZip').classList.toggle('active', fmt === 'zip');
+            document.getElementById('optRar').classList.toggle('active', fmt === 'rar');
+        }
+
+        document.getElementById('dropZone').onclick = () => document.getElementById('fileInput').click();
+
+        document.getElementById('fileInput').onchange = (e) => {
+            const newFiles = Array.from(e.target.files);
+            if (filesArray.length === 0) document.getElementById('fileList').innerHTML = '';
+
+            newFiles.forEach(file => {
+                filesArray.push(file);
+                renderFileRow(file);
+            });
+            updateStats();
+        };
+
+        function renderFileRow(file) {
+            const row = document.createElement('div');
+            row.className = 'file-row';
+            const size = (file.size / 1024).toFixed(1) + " KB";
+            row.innerHTML = `
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-500">
+                        <i class="fas ${file.type.startsWith('image/') ? 'fa-image' : 'fa-file'}"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-black text-slate-700 truncate max-w-[200px]">${file.name}</div>
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">${size} | ${file.type || 'unknown'}</div>
+                    </div>
+                </div>
+                <button onclick="removeFile('${file.name}', this)" class="text-slate-300 hover:text-red-500 p-2 transition-colors">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            `;
+            document.getElementById('fileList').appendChild(row);
+        }
+
+        function updateStats() {
+            document.getElementById('totalFiles').innerText = filesArray.length;
+            const total = filesArray.reduce((acc, f) => acc + f.size, 0);
+            document.getElementById('totalSize').innerText = (total / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        window.removeFile = (name, btn) => {
+            filesArray = filesArray.filter(f => f.name !== name);
+            btn.parentElement.remove();
+            updateStats();
+            if (filesArray.length === 0) document.getElementById('fileList').innerHTML = '<div class="text-center py-10 text-slate-300 font-bold italic">قائمة الملفات فارغة..</div>';
+        };
+
+        document.getElementById('processBtn').onclick = async() => {
+            if (filesArray.length === 0) {
+                alert("ارفع ملفاتك أولاً يا علي!");
+                return;
+            }
+
+            const btn = document.getElementById('processBtn');
+            const name = document.getElementById('archiveName').value || "Ali_Archive";
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-cog fa-spin"></i> جاري ضغط ${currentFormat.toUpperCase()}...`;
+
+            // إضافة الملفات للأرشيف
+            filesArray.forEach(f => zip.file(f.name, f));
+
+            // إنشاء وتحميل
+            zip.generateAsync({
+                type: "blob"
+            }).then(function(content) {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                // تلميح تقني: إذا اختار RAR، سنغير الامتداد فقط لأن الضغط الحقيقي لـ RAR يحتاج WinRAR
+                // لكن الملف سيعمل بشكل طبيعي كأرشيف.
+                link.download = `${name}.${currentFormat}`;
+                link.click();
+
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-layer-group"></i> إنشاء الأرشيف الآن';
+            });
+        };
+    </script>
+</body>
+
+</html>

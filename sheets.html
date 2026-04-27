@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | محرر الطباعة المتعددة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        
+        .preview-page {
+            width: 210px;
+            height: 297px;
+            background: white;
+            shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            border: 1px solid #e2e8f0;
+            position: relative;
+            overflow: hidden;
+            margin: auto;
+        }
+        
+        .slide-item {
+            background: #eee;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-8">
+
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white/80 backdrop-blur-md text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-white hover:bg-indigo-600 hover:text-white transition-all duration-300 group">
+        <i class="fas fa-arrow-left text-xl group-hover:-translate-x-1 transition-transform"></i>
+        <span class="absolute left-14 bg-indigo-600 text-white text-xs py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap shadow-lg">العودة للرئيسية</span>
+    </a>
+
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-indigo-900">منظم الطباعة الذكي</h1>
+            <p class="text-gray-500 mt-2">ضع أكثر من شريحة في صفحة واحدة بضغطة زر</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-6">
+
+                    <div id="dropZone" class="border-2 border-dashed border-indigo-200 rounded-2xl p-6 text-center cursor-pointer hover:bg-indigo-50 transition-all">
+                        <i class="fas fa-file-upload text-indigo-500 text-3xl mb-2"></i>
+                        <p class="text-sm font-bold">ارفع الصور أو الـ PDF</p>
+                        <input type="file" id="fileInput" multiple accept="image/*,application/pdf" class="hidden">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-3">توزيع الصفحات (N-up):</label>
+                        <select id="layoutSelect" class="w-full p-3 rounded-xl border-2 border-gray-100 outline-none focus:border-indigo-500">
+                            <option value="1">شريحة واحدة في الصفحة</option>
+                            <option value="2">شريحتين (1x2)</option>
+                            <option value="4">4 شرائح (2x2)</option>
+                            <option value="6">6 شرائح (2x3)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">حجم الشريحة (Scale): <span id="scaleVal">85%</span></label>
+                        <input type="range" id="scaleSlider" min="50" max="100" value="85" class="w-full accent-indigo-600">
+                    </div>
+
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                        <span class="text-sm font-bold">إضافة حدود (Border)</span>
+                        <input type="checkbox" id="borderToggle" checked class="w-5 h-5 accent-indigo-600">
+                    </div>
+
+                    <button id="downloadBtn" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-indigo-700 transition-all">
+                        حفظ الملف المجمع
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div class="bg-slate-200/50 p-10 rounded-[3rem] border-4 border-white shadow-inner min-h-[600px] flex flex-col items-center">
+                    <h3 class="text-gray-500 font-bold mb-6 italic">Live Preview (A4)</h3>
+
+                    <div id="livePreview" class="preview-page shadow-2xl flex flex-wrap content-start p-2 gap-2">
+                        <div class="absolute inset-0 flex items-center justify-center text-gray-300 text-xs text-center p-4">
+                            ارفع الملفات لرؤية المعاينة هنا
+                        </div>
+                    </div>
+
+                    <div id="stats" class="mt-6 bg-white px-6 py-2 rounded-full text-sm font-bold text-indigo-600 shadow-sm border">
+                        إجمالي الشرائح: 0
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+            <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+            <div class="flex justify-center flex-wrap gap-6 mb-10">
+                <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                    <i class="fas fa-globe text-xl"></i>
+                </a>
+
+                <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                    title="Instagram">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+
+                <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                </a>
+
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="h-[1px] w-20 bg-slate-100"></div>
+                <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                    &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                </p>
+            </div>
+        </div>
+    </footer>
+    <script>
+        const {
+            jsPDF
+        } = window.jspdf;
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('livePreview');
+        const layoutSelect = document.getElementById('layoutSelect');
+        const scaleSlider = document.getElementById('scaleSlider');
+        const borderToggle = document.getElementById('borderToggle');
+
+        let allImages = [];
+
+        // معالجة الملفات
+        fileInput.onchange = async(e) => {
+            const files = e.target.files;
+            for (let file of files) {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        allImages.push(ev.target.result);
+                        updateUI();
+                    };
+                    reader.readAsDataURL(file);
+                } else if (file.type === 'application/pdf') {
+                    const pdfjsLib = window['pdfjs-dist/build/pdf'];
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({
+                        data: arrayBuffer
+                    }).promise;
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const canvas = document.createElement('canvas');
+                        const viewport = page.getViewport({
+                            scale: 1.5
+                        });
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        await page.render({
+                            canvasContext: canvas.getContext('2d'),
+                            viewport
+                        }).promise;
+                        allImages.push(canvas.toDataURL('image/jpeg'));
+                    }
+                    updateUI();
+                }
+            }
+        };
+
+        document.getElementById('dropZone').onclick = () => fileInput.click();
+
+        function updateUI() {
+            document.getElementById('stats').innerText = `إجمالي الشرائح: ${allImages.length}`;
+            renderPreview();
+        }
+
+        // المعاينة الحية
+        function renderPreview() {
+            preview.innerHTML = '';
+            if (allImages.length === 0) return;
+
+            const layout = parseInt(layoutSelect.value);
+            const scale = scaleSlider.value / 100;
+            const hasBorder = borderToggle.checked;
+
+            // حساب عدد العناصر في المعاينة (مثال للصفحة الأولى فقط)
+            const itemsToShow = Math.min(allImages.length, layout);
+
+            for (let i = 0; i < itemsToShow; i++) {
+                const imgWrap = document.createElement('div');
+                // تنسيق العرض حسب التخطيط
+                let w = "100%";
+                if (layout === 2) w = "100%";
+                if (layout === 4) w = "48%";
+                if (layout === 6) w = "48%";
+
+                imgWrap.style.width = w;
+                imgWrap.style.height = (layout === 1) ? "95%" : (layout === 2 ? "47%" : "30%");
+                imgWrap.className = "flex items-center justify-center overflow-hidden";
+
+                const img = document.createElement('img');
+                img.src = allImages[i];
+                img.style.width = (scale * 100) + "%";
+                img.style.height = "auto";
+                if (hasBorder) img.className = "border border-gray-400 shadow-sm";
+
+                imgWrap.appendChild(img);
+                preview.appendChild(imgWrap);
+            }
+        }
+
+        // تحديث المعاينة عند تغيير الإعدادات
+        layoutSelect.onchange = renderPreview;
+        scaleSlider.oninput = (e) => {
+            document.getElementById('scaleVal').innerText = e.target.value + "%";
+            renderPreview();
+        };
+        borderToggle.onchange = renderPreview;
+
+        // الحفظ النهائي
+        document.getElementById('downloadBtn').onclick = async() => {
+            if (allImages.length === 0) return alert("ارفع الصور أولاً");
+
+            const pdf = new jsPDF('p', 'pt', 'a4');
+            const pw = pdf.internal.pageSize.getWidth();
+            const ph = pdf.internal.pageSize.getHeight();
+            const layout = parseInt(layoutSelect.value);
+            const scale = scaleSlider.value / 100;
+            const hasBorder = borderToggle.checked;
+
+            let currentX = 0,
+                currentY = 0;
+            const margin = 20;
+
+            for (let i = 0; i < allImages.length; i++) {
+                if (i > 0 && i % layout === 0) pdf.addPage();
+
+                // حساب موقع كل شريحة بناءً على التخطيط
+                let rows = (layout === 1) ? 1 : (layout === 2 ? 2 : (layout === 4 ? 2 : 3));
+                let cols = (layout <= 2) ? 1 : 2;
+
+                let idxInPage = i % layout;
+                let colIdx = idxInPage % cols;
+                let rowIdx = Math.floor(idxInPage / cols);
+
+                let cellW = pw / cols;
+                let cellH = ph / rows;
+
+                const props = pdf.getImageProperties(allImages[i]);
+                let imgW = cellW * scale;
+                let imgH = (imgW / props.width) * props.height;
+
+                // التأكد من عدم تجاوز ارتفاع الخلية
+                if (imgH > cellH * scale) {
+                    imgH = cellH * scale;
+                    imgW = (imgH / props.height) * props.width;
+                }
+
+                let x = (colIdx * cellW) + (cellW - imgW) / 2;
+                let y = (rowIdx * cellH) + (cellH - imgH) / 2;
+
+                pdf.addImage(allImages[i], 'JPEG', x, y, imgW, imgH);
+                if (hasBorder) {
+                    pdf.setDrawColor(180);
+                    pdf.rect(x, y, imgW, imgH);
+                }
+            }
+
+            pdf.save("Ali_Altaee_MultiPage.pdf");
+        };
+    </script>
+</body>
+
+</html>

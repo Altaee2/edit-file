@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | فاصل الصفحات الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fcfcfc;
+            color: #1e293b;
+        }
+        
+        .glass-panel {
+            background: white;
+            border: 2px solid #f1f5f9;
+            border-radius: 2rem;
+        }
+        
+        .preview-box {
+            background: #f8fafc;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .back-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            transform: translateX(-5px);
+            background: #4f46e5;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-10">
+
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white/80 backdrop-blur-md text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-white hover:bg-indigo-600 hover:text-white transition-all duration-300 group">
+        <i class="fas fa-arrow-left text-xl group-hover:-translate-x-1 transition-transform"></i>
+        <span class="absolute left-14 bg-indigo-600 text-white text-xs py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap shadow-lg">العودة للرئيسية</span>
+    </a>
+
+    <div class="max-w-5xl mx-auto">
+        <header class="text-center mb-12">
+            <div class="w-20 h-20 bg-indigo-600 rounded-[2rem] flex items-center justify-center text-white text-3xl mx-auto mb-6 shadow-2xl shadow-indigo-200">
+                <i class="fas fa-scissors"></i>
+            </div>
+            <h1 class="text-4xl font-900 text-slate-900 mb-4">فاصل الصفحات (فردي/زوجي)</h1>
+            <p class="text-gray-500 font-medium italic">افصل الصفحات الأمامية عن الخلفية بلمحة بصر</p>
+        </header>
+
+        <div id="dropZone" class="glass-panel p-12 text-center border-dashed border-4 border-indigo-100 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-all mb-10 group">
+            <i class="fas fa-file-pdf text-5xl text-indigo-200 group-hover:text-indigo-500 mb-4 transition-colors"></i>
+            <p class="text-xl font-bold text-gray-700">اختر ملف الـ PDF المراد فصله</p>
+            <input type="file" id="fileInput" accept="application/pdf" class="hidden">
+        </div>
+
+        <button id="processBtn" disabled class="w-full bg-slate-200 text-gray-400 font-black py-5 rounded-3xl mb-12 transition-all flex items-center justify-center gap-3 cursor-not-allowed">
+            <i class="fas fa-play"></i> بدء عملية الفصل
+        </button>
+
+        <div id="resultsArea" class="hidden grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-10 duration-700">
+
+            <div class="glass-panel p-6 shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="bg-blue-100 text-blue-600 px-4 py-1 rounded-full text-xs font-black italic">FRONT PAGES</span>
+                    <i class="fas fa-file-alt text-blue-500"></i>
+                </div>
+                <div class="preview-box aspect-[1/1.4] mb-6 flex items-center justify-center relative">
+                    <canvas id="frontPreview" class="max-w-full max-h-full"></canvas>
+                    <div id="frontLoader" class="absolute inset-0 flex items-center justify-center bg-gray-50">
+                        <i class="fas fa-spinner fa-spin text-indigo-500"></i>
+                    </div>
+                </div>
+                <div class="space-y-2 mb-6">
+                    <h3 id="frontTitle" class="font-bold text-slate-800 truncate text-sm"></h3>
+                    <div class="flex justify-between text-xs text-gray-400 font-bold">
+                        <span id="frontCount">صفحات: 0</span>
+                        <span id="frontSize">الحجم: 0 KB</span>
+                    </div>
+                </div>
+                <button id="downloadFront" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-100 transition-all">تحميل الملف الأمامي</button>
+            </div>
+
+            <div class="glass-panel p-6 shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="bg-indigo-100 text-indigo-600 px-4 py-1 rounded-full text-xs font-black italic">BACK PAGES</span>
+                    <i class="fas fa-file-alt text-indigo-500"></i>
+                </div>
+                <div class="preview-box aspect-[1/1.4] mb-6 flex items-center justify-center relative">
+                    <canvas id="backPreview" class="max-w-full max-h-full"></canvas>
+                    <div id="backLoader" class="absolute inset-0 flex items-center justify-center bg-gray-50">
+                        <i class="fas fa-spinner fa-spin text-indigo-500"></i>
+                    </div>
+                </div>
+                <div class="space-y-2 mb-6">
+                    <h3 id="backTitle" class="font-bold text-slate-800 truncate text-sm"></h3>
+                    <div class="flex justify-between text-xs text-gray-400 font-bold">
+                        <span id="backCount">صفحات: 0</span>
+                        <span id="backSize">الحجم: 0 KB</span>
+                    </div>
+                </div>
+                <button id="downloadBack" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-indigo-100 transition-all">تحميل الملف الخلفي</button>
+            </div>
+
+        </div>
+    </div>
+    <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+            <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+            <div class="flex justify-center flex-wrap gap-6 mb-10">
+                <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                    <i class="fas fa-globe text-xl"></i>
+                </a>
+
+                <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                    title="Instagram">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+
+                <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                </a>
+
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="h-[1px] w-20 bg-slate-100"></div>
+                <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                    &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                </p>
+            </div>
+        </div>
+    </footer>
+    <script>
+        const {
+            jsPDF
+        } = window.jspdf;
+        const fileInput = document.getElementById('fileInput');
+        const processBtn = document.getElementById('processBtn');
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let originalPdf = null;
+        let originalFileName = "";
+        let frontBlob, backBlob;
+
+        document.getElementById('dropZone').onclick = () => fileInput.click();
+
+        fileInput.onchange = async(e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            originalFileName = file.name.replace(/\.[^/.]+$/, "");
+            originalPdf = file;
+
+            processBtn.disabled = false;
+            processBtn.className = "w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-5 rounded-3xl mb-12 transition-all flex items-center justify-center gap-3 shadow-xl shadow-indigo-100";
+            processBtn.innerHTML = `<i class="fas fa-magic"></i> فصل ملف: ${file.name}`;
+        };
+
+        processBtn.onclick = async() => {
+            processBtn.disabled = true;
+            processBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري الفصل...`;
+            document.getElementById('resultsArea').classList.remove('hidden');
+
+            const arrayBuffer = await originalPdf.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({
+                data: arrayBuffer
+            }).promise;
+
+            const frontPdf = new jsPDF('p', 'pt', 'a4');
+            const backPdf = new jsPDF('p', 'pt', 'a4');
+
+            let frontAdded = 0,
+                backAdded = 0;
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({
+                    scale: 2
+                });
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+                const imgData = canvas.toDataURL('image/jpeg', 0.9);
+
+                const isOdd = i % 2 !== 0;
+                const targetPdf = isOdd ? frontPdf : backPdf;
+                const count = isOdd ? ++frontAdded : ++backAdded;
+
+                const pw = targetPdf.internal.pageSize.getWidth();
+                const ph = targetPdf.internal.pageSize.getHeight();
+
+                if (count > 1) targetPdf.addPage();
+                targetPdf.addImage(imgData, 'JPEG', 0, 0, pw, ph);
+
+                // تحديث المعاينة لأول صفحة فقط
+                if (i === 1) renderToCanvas(page, 'frontPreview', 'frontLoader');
+                if (i === 2) renderToCanvas(page, 'backPreview', 'backLoader');
+            }
+
+            // إذا كان الملف صفحة واحدة فقط، نخفي لوادر المعاينة الخلفية
+            if (pdf.numPages < 2) document.getElementById('backLoader').innerHTML = "لا توجد صفحات زوجية";
+
+            // تجهيز الملفات النهائية
+            frontBlob = frontPdf.output('blob');
+            backBlob = backPdf.output('blob');
+
+            // تحديث الواجهة بالمعلومات
+            updateFileInfo('front', originalFileName + "_Front_Pages", frontAdded, frontBlob.size);
+            updateFileInfo('back', originalFileName + "_Back_Pages", backAdded, backBlob.size);
+
+            processBtn.innerHTML = `<i class="fas fa-check-circle"></i> تم الفصل بنجاح`;
+        };
+
+        async function renderToCanvas(page, canvasId, loaderId) {
+            const canvas = document.getElementById(canvasId);
+            const context = canvas.getContext('2d');
+            const viewport = page.getViewport({
+                scale: 0.5
+            });
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({
+                canvasContext: context,
+                viewport: viewport
+            }).promise;
+            document.getElementById(loaderId).classList.add('hidden');
+        }
+
+        function updateFileInfo(type, title, count, size) {
+            document.getElementById(`${type}Title`).innerText = title + ".pdf";
+            document.getElementById(`${type}Count`).innerText = `صفحات: ${count}`;
+            document.getElementById(`${type}Size`).innerText = `الحجم: ${(size / 1024).toFixed(1)} KB`;
+        }
+
+        document.getElementById('downloadFront').onclick = () => download(frontBlob, originalFileName + "_Front_Pages.pdf");
+        document.getElementById('downloadBack').onclick = () => download(backBlob, originalFileName + "_Back_Pages.pdf");
+
+        function download(blob, name) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = name;
+            link.click();
+        }
+    </script>
+</body>
+
+</html>

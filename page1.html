@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | قناص الصفحات الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        
+        .config-card {
+            background: white;
+            border-radius: 2rem;
+            border: 2px solid #f1f5f9;
+        }
+        
+        .preview-area {
+            background: #f1f5f9;
+            border-radius: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .back-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background: #4f46e5;
+            color: white;
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-10">
+
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white/80 backdrop-blur-md text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-white hover:bg-indigo-600 hover:text-white transition-all duration-300 group">
+        <i class="fas fa-arrow-left text-xl group-hover:-translate-x-1 transition-transform"></i>
+        <span class="absolute left-14 bg-indigo-600 text-white text-xs py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap shadow-lg">العودة للرئيسية</span>
+    </a>
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white text-2xl mx-auto mb-4 shadow-lg">
+                <i class="fas fa-cut"></i>
+            </div>
+            <h1 class="text-3xl font-900">قناص ومقص الـ PDF</h1>
+            <p class="text-gray-500 mt-2 font-medium">حدد، قص، أو احذف الصفحات بدقة متناهية</p>
+        </header>
+
+        <div id="dropZone" class="config-card p-10 text-center border-dashed border-4 border-indigo-50 cursor-pointer hover:border-indigo-400 transition-all mb-8 group">
+            <i class="fas fa-file-import text-4xl text-gray-300 group-hover:text-indigo-500 mb-4"></i>
+            <p id="fileNameDisplay" class="text-lg font-bold text-gray-700">اسحب الملف هنا للبدء</p>
+            <input type="file" id="fileInput" accept="application/pdf" class="hidden">
+        </div>
+
+        <div id="controls" class="hidden animate-in fade-in duration-500">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="config-card p-6 space-y-4">
+                    <h3 class="font-bold text-indigo-600 flex items-center gap-2"><i class="fas fa-cog"></i> الإعدادات:</h3>
+
+                    <div>
+                        <label class="block text-xs font-black text-gray-400 mb-2">كم صفحة؟</label>
+                        <input type="number" id="pageCount" value="1" min="1" class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-indigo-500 outline-none font-bold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black text-gray-400 mb-2">من أي جهة؟</label>
+                        <select id="direction" class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-indigo-500 outline-none font-bold">
+                            <option value="start">من البداية (الأمام)</option>
+                            <option value="end">من النهاية (الخلف)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black text-gray-400 mb-2">ما هو الإجراء؟</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="setAction('extract')" id="btnExtract" class="action-btn bg-indigo-600 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-100">اقتصاص</button>
+                            <button onclick="setAction('delete')" id="btnDelete" class="action-btn bg-gray-100 text-gray-500 py-3 rounded-xl font-bold transition-all">حذف</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-card p-6 flex flex-col">
+                    <h3 class="font-bold text-gray-800 mb-4">المعاينة والنتائج:</h3>
+                    <div class="preview-area flex-grow mb-4 relative min-h-[200px]">
+                        <canvas id="pagePreview" class="max-w-full max-h-full"></canvas>
+                        <div id="previewLoader" class="absolute inset-0 bg-gray-50 flex items-center justify-center text-xs font-bold text-gray-400">
+                            جاري تجهيز المعاينة...
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-xs font-black">
+                        <span id="resCount" class="text-indigo-600">الصفحات الناتجة: -</span>
+                        <span id="resSize" class="text-gray-400">الحجم المتوقع: -</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="executeBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-5 rounded-3xl shadow-xl shadow-indigo-100 transition-all flex items-center justify-center gap-3">
+                <i class="fas fa-check-double"></i> تنفيذ وحفظ الملف
+            </button>
+        </div>
+    </div>
+    <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+            <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+            <div class="flex justify-center flex-wrap gap-6 mb-10">
+                <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                    <i class="fas fa-globe text-xl"></i>
+                </a>
+
+                <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                    title="Instagram">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+
+                <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                </a>
+
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="h-[1px] w-20 bg-slate-100"></div>
+                <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                    &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                </p>
+            </div>
+        </div>
+    </footer>
+    <script>
+        const {
+            jsPDF
+        } = window.jspdf;
+        const fileInput = document.getElementById('fileInput');
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let currentAction = 'extract';
+        let originalFile = null;
+        let totalPages = 0;
+
+        document.getElementById('dropZone').onclick = () => fileInput.click();
+
+        fileInput.onchange = async(e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            originalFile = file;
+            document.getElementById('fileNameDisplay').innerText = file.name;
+            document.getElementById('controls').classList.remove('hidden');
+
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({
+                data: arrayBuffer
+            }).promise;
+            totalPages = pdf.numPages;
+            document.getElementById('pageCount').max = totalPages;
+
+            // معاينة الصفحة الأولى
+            renderPreview(pdf, 1);
+            updateStats();
+        };
+
+        function setAction(action) {
+            currentAction = action;
+            document.querySelectorAll('.action-btn').forEach(b => {
+                b.classList.replace('bg-indigo-600', 'bg-gray-100');
+                b.classList.replace('text-white', 'text-gray-500');
+            });
+            const activeBtn = action === 'extract' ? 'btnExtract' : 'btnDelete';
+            document.getElementById(activeBtn).classList.replace('bg-gray-100', 'bg-indigo-600');
+            document.getElementById(activeBtn).classList.replace('text-gray-500', 'text-white');
+            updateStats();
+        }
+
+        function updateStats() {
+            const num = parseInt(document.getElementById('pageCount').value) || 0;
+            const finalCount = currentAction === 'extract' ? num : totalPages - num;
+            document.getElementById('resCount').innerText = `الصفحات الناتجة: ${finalCount}`;
+            document.getElementById('resSize').innerText = `الحجم: تقريباً ${(originalFile.size / 1024).toFixed(0)} KB`;
+        }
+
+        document.getElementById('pageCount').oninput = updateStats;
+        document.getElementById('direction').onchange = updateStats;
+
+        async function renderPreview(pdf, pageNum) {
+            const page = await pdf.getPage(pageNum);
+            const canvas = document.getElementById('pagePreview');
+            const context = canvas.getContext('2d');
+            const viewport = page.getViewport({
+                scale: 0.5
+            });
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({
+                canvasContext: context,
+                viewport: viewport
+            }).promise;
+            document.getElementById('previewLoader').classList.add('hidden');
+        }
+
+        document.getElementById('executeBtn').onclick = async() => {
+            const numToProcess = parseInt(document.getElementById('pageCount').value);
+            const direction = document.getElementById('direction').value;
+
+            if (numToProcess >= totalPages && currentAction === 'delete') {
+                return alert("لا يمكنك حذف كل الصفحات!");
+            }
+
+            const btn = document.getElementById('executeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...';
+
+            const arrayBuffer = await originalFile.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({
+                data: arrayBuffer
+            }).promise;
+            const outputPdf = new jsPDF('p', 'pt', 'a4');
+
+            let pagesToKeep = [];
+            if (currentAction === 'extract') {
+                if (direction === 'start') {
+                    for (let i = 1; i <= numToProcess; i++) pagesToKeep.push(i);
+                } else {
+                    for (let i = totalPages - numToProcess + 1; i <= totalPages; i++) pagesToKeep.push(i);
+                }
+            } else { // Delete
+                if (direction === 'start') {
+                    for (let i = numToProcess + 1; i <= totalPages; i++) pagesToKeep.push(i);
+                } else {
+                    for (let i = 1; i <= totalPages - numToProcess; i++) pagesToKeep.push(i);
+                }
+            }
+
+            for (let idx = 0; idx < pagesToKeep.length; idx++) {
+                const pageNum = pagesToKeep[idx];
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({
+                    scale: 2
+                });
+                const canvas = document.createElement('canvas');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                await page.render({
+                    canvasContext: canvas.getContext('2d'),
+                    viewport
+                }).promise;
+
+                if (idx > 0) outputPdf.addPage();
+                outputPdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, outputPdf.internal.pageSize.getWidth(), outputPdf.internal.pageSize.getHeight());
+            }
+
+            outputPdf.save(originalFile.name.replace('.pdf', '') + "_Modified.pdf");
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> تم التحميل!';
+        };
+    </script>
+</body>
+
+</html>

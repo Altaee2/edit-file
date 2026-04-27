@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali Altaee | المجمع الاحترافي الحقيقي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fcfcfc;
+            color: #1e293b;
+        }
+        
+        .page-item {
+            background: white;
+            border: 2px solid #f1f5f9;
+            border-radius: 1.2rem;
+            cursor: grab;
+            transition: all 0.2s;
+        }
+        
+        .page-item:active {
+            cursor: grabbing;
+            scale: 0.95;
+            box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.1);
+        }
+        
+        .sortable-ghost {
+            opacity: 0.2;
+            background: #e0e7ff;
+            border: 2px dashed #4f46e5;
+        }
+        
+        .back-btn:hover {
+            background: #4f46e5;
+            color: white;
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-10 min-h-screen flex flex-col">
+
+    <a href="index.html" class="fixed top-6 left-6 z-50 bg-white text-indigo-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl border border-gray-100 transition-all back-btn">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="max-w-6xl mx-auto flex-grow w-full">
+        <header class="text-center mb-10">
+            <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-white text-2xl mx-auto mb-4 shadow-lg shadow-indigo-100">
+                <i class="fas fa-swatchbook"></i>
+            </div>
+            <h1 class="text-3xl font-900 text-slate-900">مجمع الصفحات <span class="text-indigo-600">(HD)</span></h1>
+            <p class="text-gray-500 mt-2 font-medium italic underline decoration-indigo-200">أضف ملفات، صور، رتبها بالسحب، واحفظ بالدقة الأصلية</p>
+        </header>
+
+        <div class="flex justify-center gap-4 mb-10 flex-wrap">
+            <button onclick="document.getElementById('pdfInput').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-7 py-4 rounded-2xl font-bold shadow-lg transition-all flex items-center gap-2">
+                <i class="fas fa-plus-circle"></i> إضافة ملف PDF
+            </button>
+            <button onclick="document.getElementById('imgInput').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-4 rounded-2xl font-bold shadow-lg transition-all flex items-center gap-2">
+                <i class="fas fa-file-image"></i> إضافة صورة (PNG/JPG)
+            </button>
+
+            <input type="file" id="pdfInput" accept="application/pdf" multiple class="hidden">
+            <input type="file" id="imgInput" accept="image/jpeg, image/png" multiple class="hidden">
+        </div>
+
+        <div class="bg-slate-50 p-6 md:p-10 rounded-[3rem] border-2 border-dashed border-slate-200 min-h-[400px] relative">
+            <div id="pagesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            </div>
+
+            <div id="emptyMsg" class="absolute inset-0 flex flex-col items-center justify-center text-slate-300 pointer-events-none p-10 text-center">
+                <i class="fas fa-photo-video text-6xl mb-4"></i>
+                <p class="font-bold">ارفع ملفات PDF أو صوراً لتبدأ بالترتيب</p>
+            </div>
+        </div>
+
+        <div class="mt-12 flex flex-col items-center pb-10">
+            <div id="statsInfo" class="hidden mb-6 bg-white px-6 py-2 rounded-full border shadow-sm text-sm font-bold text-indigo-600 animate-pulse">
+                إجمالي الصفحات المرتبة: <span id="pageCountDisplay">0</span>
+            </div>
+            <button id="exportBtn" class="hidden w-full max-w-md bg-indigo-600 hover:bg-indigo-700 text-white font-black py-5 rounded-3xl shadow-2xl transition-all flex items-center justify-center gap-3">
+                <i class="fas fa-save"></i> حفظ الملف بالدقة الأصلية
+            </button>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-gray-100 py-12 text-center mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="text-gray-500 font-black text-sm mb-2 uppercase tracking-[0.2em]">Ali Altaee</p>
+            <p class="text-indigo-400 font-bold text-[10px] mb-8 uppercase tracking-widest">Creative Full-Stack Developer</p>
+
+            <div class="flex justify-center flex-wrap gap-6 mb-10">
+                <a href="http://www.ali-altaee.free.nf" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-indigo-600 hover:text-white hover:rotate-[360deg] shadow-sm transition-all duration-500" title="موقعي الشخصي">
+                    <i class="fas fa-globe text-xl"></i>
+                </a>
+
+                <a href="https://www.instagram.com/g_30_j" target="_blank" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-gradient-to-tr hover:from-[#f9ce34] hover:via-[#ee2a7b] hover:to-[#6228d7] hover:text-white shadow-sm transition-all duration-500"
+                    title="Instagram">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+
+                <a href="https://t.me/altaee_z" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 hover:bg-[#0088cc] hover:text-white shadow-sm transition-all duration-500" title="Telegram">
+                    <i class="fab fa-telegram-plane text-xl"></i>
+                </a>
+
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="h-[1px] w-20 bg-slate-100"></div>
+                <p class="text-gray-400 text-[10px] font-black uppercase tracking-widest">
+                    &copy; 2026 <span class="text-slate-900">NextGen Developers</span> — Crafted with <i class="fas fa-heart text-red-500 animate-pulse"></i> by Ali Altaee
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const {
+            PDFDocument
+        } = PDFLib;
+        const grid = document.getElementById('pagesGrid');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // تخزين بيانات الصفحات الأصلية والصور
+        let masterPages = [];
+
+        // تفعيل السحب والإفلات
+        new Sortable(grid, {
+            animation: 250,
+            ghostClass: 'sortable-ghost',
+            onEnd: () => {
+                // إعادة ترتيب المصفوفة حسب العناصر في الـ DOM
+                const currentOrder = Array.from(grid.querySelectorAll('.page-item')).map(item => item.dataset.uid);
+                masterPages = currentOrder.map(uid => masterPages.find(p => p.uid === uid));
+                updateStats();
+            }
+        });
+
+        // 1. معالجة ملفات PDF
+        document.getElementById('pdfInput').onchange = (e) => handleFiles(Array.from(e.target.files), 'pdf');
+
+        // 2. معالجة الصور (PNG/JPG)
+        document.getElementById('imgInput').onchange = (e) => handleFiles(Array.from(e.target.files), 'img');
+
+        async function handleFiles(files, type) {
+            if (files.length === 0) return;
+
+            for (let file of files) {
+                const arrayBuffer = await file.arrayBuffer();
+                const uid = Math.random().toString(36).substr(2, 9);
+
+                if (type === 'pdf') {
+                    const pdfJS = await pdfjsLib.getDocument({
+                        data: arrayBuffer.slice(0)
+                    }).promise;
+                    for (let i = 1; i <= pdfJS.numPages; i++) {
+                        const page = await pdfJS.getPage(i);
+                        const canvas = await renderPagePreview(page);
+                        addPageObject(uid + '_' + i, arrayBuffer, i - 1, canvas.toDataURL('image/jpeg', 0.8), 'pdf');
+                    }
+                } else if (type === 'img') {
+                    // معالجة الصورة كصفحة كاملة
+                    const base64 = await readFileAsBase64(file);
+                    // صورة المعاينة هي نفس الأصلية لكن مضغوطة للعرض
+                    addPageObject(uid, arrayBuffer, 0, base64, 'img', file.type);
+                }
+            }
+            updateUIState();
+        }
+
+        function addPageObject(uid, buffer, index, preview, type, mimeType = null) {
+            const pageObject = {
+                uid,
+                buffer,
+                index,
+                preview,
+                type,
+                mimeType
+            };
+            masterPages.push(pageObject);
+            renderCard(pageObject);
+        }
+
+        async function renderPagePreview(page) {
+            const viewport = page.getViewport({
+                scale: 0.3
+            }); // دقة منخفضة للمعاينة فقط
+            const canvas = document.createElement('canvas');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({
+                canvasContext: canvas.getContext('2d'),
+                viewport
+            }).promise;
+            return canvas;
+        }
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target.result);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderCard(page) {
+            const div = document.createElement('div');
+            div.className = 'page-item p-3 relative group shadow-sm hover:shadow-md transition-all';
+            div.dataset.uid = page.uid;
+            div.innerHTML = `
+                <img src="${page.preview}" class="w-full h-auto rounded-lg mb-2 object-contain aspect-[1/1.4]">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-[10px] font-black text-slate-400 truncate max-w-[70%]">${page.type.toUpperCase()}</span>
+                    <button onclick="removePage('${page.uid}')" class="text-red-400 hover:text-red-600 transition-colors">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+                <div class="absolute -top-2 -left-2 bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shadow-md">
+                    ${masterPages.indexOf(page) + 1}
+                </div>
+            `;
+            grid.appendChild(div);
+        }
+
+        window.removePage = (uid) => {
+            masterPages = masterPages.filter(p => p.uid !== uid);
+            document.querySelector(`[data-uid="${uid}"]`).remove();
+            updateUIState();
+        };
+
+        function updateUIState() {
+            const hasData = masterPages.length > 0;
+            emptyMsg.style.display = hasData ? 'none' : 'flex';
+            document.getElementById('exportBtn').style.display = hasData ? 'flex' : 'none';
+            document.getElementById('statsInfo').style.display = hasData ? 'block' : 'none';
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('pageCountDisplay').innerText = masterPages.length;
+            // تحديث الأرقام الظاهرة على الكروت
+            grid.querySelectorAll('.page-item').forEach((item, idx) => {
+                item.querySelector('.absolute').innerText = idx + 1;
+            });
+        }
+
+        document.getElementById('exportBtn').onclick = async() => {
+            if (masterPages.length === 0) return;
+            const btn = document.getElementById('exportBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الملف بالدقة الأصلية 100%...';
+
+            try {
+                const finalPdf = await PDFDocument.create();
+
+                // نسخ الصفحات الأصلية (نصوص أو صور عالية الدقة)
+                for (let p of masterPages) {
+                    if (p.type === 'pdf') {
+                        // قص صفحة PDF حقيقية
+                        const sourcePdf = await PDFDocument.load(p.buffer);
+                        const [copiedPage] = await finalPdf.copyPages(sourcePdf, [p.index]);
+                        finalPdf.addPage(copiedPage);
+                    } else if (p.type === 'img') {
+                        // تحويل الصورة لصفحة HD كاملة
+                        let image;
+                        if (p.mimeType === 'image/jpeg') {
+                            image = await finalPdf.embedJpg(p.buffer);
+                        } else if (p.mimeType === 'image/png') {
+                            image = await finalPdf.embedPng(p.buffer);
+                        }
+
+                        // إنشاء صفحة A4 ووضع الصورة فيها
+                        const page = finalPdf.addPage(PDFLib.PageSizes.A4);
+                        const {
+                            width,
+                            height
+                        } = page.getSize();
+
+                        // ملء الصورة في الصفحة مع الحفاظ على الأبعاد
+                        const dims = image.scaleToFit(width, height);
+                        page.drawImage(image, {
+                            x: (width - dims.width) / 2,
+                            y: (height - dims.height) / 2,
+                            width: dims.width,
+                            height: dims.height,
+                        });
+                    }
+                }
+
+                const pdfBytes = await finalPdf.save();
+                const blob = new Blob([pdfBytes], {
+                    type: 'application/pdf'
+                });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = "Ali_Altaee_Assembled_HQ.pdf";
+                link.click();
+            } catch (err) {
+                console.error(err);
+                alert("حدث خطأ في الحفظ");
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save"></i> حفظ الملف بالدقة الأصلية';
+        };
+    </script>
+</body>
+
+</html>
